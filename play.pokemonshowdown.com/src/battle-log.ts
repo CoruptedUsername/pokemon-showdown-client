@@ -1012,9 +1012,7 @@ export class BattleLog {
 		el.className = className;
 		el.innerHTML = innerHTML;
 		if (this.innerElem.childNodes.length) {
-			console.trace("Inserting Before ", el)
 			this.innerElem.insertBefore(el, this.innerElem.childNodes[0]);
-			console.log("After Inserting")
 		} else {
 			this.innerElem.appendChild(el);
 		}
@@ -1113,9 +1111,7 @@ export class BattleLog {
 				const parent = linkNode.parentElement;
 				if (!parent) continue;
 				for (const childNode of linkNode.childNodes as any) {
-					console.trace("Inserting Before ", childNode)
 					parent.insertBefore(childNode, linkNode);
-					console.log("After Inserting")
 				}
 				parent.removeChild(linkNode);
 			}

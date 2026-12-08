@@ -1052,6 +1052,8 @@ export class PSView extends preact.Component {
 				if (!tooltipWrapper?.contains(elem)) BattleTooltips.hideTooltip();
 			}
 			const clickedRoom = PS.getRoom(elem);
+			console.log(elem);
+			console.log(clickedRoom);
 			while (elem) {
 				if (elem.className === 'spoiler') {
 					elem.className = 'spoiler-shown';
@@ -1146,6 +1148,8 @@ export class PSView extends preact.Component {
 				}
 				elem = elem.parentElement;
 			}
+			console.log(elem);
+			console.log(clickedRoom);
 			if (PS.room !== clickedRoom) {
 				if (clickedRoom) {
 					PS.room = clickedRoom;
@@ -1158,9 +1162,8 @@ export class PSView extends preact.Component {
 			if (clickedRoom && !PS.isPopup(clickedRoom)) {
 				PSView.scrollToRoom();
 			}
+			console.trace("hi");
 		});
-
-		console.error("Added Event Listener");
 
 		window.addEventListener('keydown', ev => {
 			let elem = ev.target as HTMLInputElement | null;
@@ -1455,45 +1458,38 @@ Supported file types:
 		}
 	};
 	handleButtonClick(elem: HTMLButtonElement) {
-		console.log("Before formatselect");
 		if (elem.classList.contains('formatselect')) {
 			// this is an abomination but we gotta support it for backcompat
 			PS.join('formatdropdown' as RoomID, {
 				parentElem: elem,
 			});
-			console.log("before return");
 			return true;
 		}
 		switch (elem.name) {
 		case 'closeRoom': {
 			const roomid = elem.value as RoomID || PS.getRoom(elem)?.id || '' as RoomID;
 			PS.rooms[roomid]?.send('/close', elem);
-			console.log("before return");
 			return true;
 		}
 		case 'joinRoom':
 			PS.join(elem.value as RoomID, {
 				parentElem: elem,
 			});
-			console.log("before return");
 			return true;
 		case 'format':
 			PS.join('formatdropdown' as RoomID, {
 				parentElem: elem,
 			});
-			console.log("before return");
 			return true;
 		case 'register':
 			PS.join('register' as RoomID, {
 				parentElem: elem,
 			});
-			console.log("before return");
 			return true;
 		case 'openOptions':
 			PS.join('options' as RoomID, {
 				parentElem: elem,
 			});
-			console.log("before return");
 			return true;
 		case 'showOtherFormats': {
 			// TODO: refactor to a command after we drop support for the old client
@@ -1509,7 +1505,6 @@ Supported file types:
 				elem.closest('tr')!.style.display = 'none';
 				(room as ChatRoom).log?.updateScroll();
 			}
-			console.log("before return");
 			return true;
 		}
 		case 'copyText':
@@ -1525,7 +1520,6 @@ Supported file types:
 			document.execCommand("copy");
 			elem.removeChild(dummyInput);
 			elem.innerText = 'Copied!';
-			console.log("before return");
 			return true;
 		case 'send':
 		case 'cmd':
@@ -1540,10 +1534,8 @@ Supported file types:
 			} else {
 				room.send(elem.value);
 			}
-			console.log("before return");
 			return true;
 		}
-		console.log("before return");
 		return false;
 	}
 	componentDidCatch(err: Error) {

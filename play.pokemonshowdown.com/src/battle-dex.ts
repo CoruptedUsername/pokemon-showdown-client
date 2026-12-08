@@ -234,7 +234,6 @@ export const TL = Object.assign(translate, {
 });
 
 function updateTranslatedNames(lang: string, modid = 'gen9') {
-	console.trace("Updating Names: ", modid);
 	if (lang !== Dex.text.getLanguage()) return;
 	if (typeof BattleText === 'undefined') return;
 	const english = BattleText.en;

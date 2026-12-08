@@ -79,11 +79,11 @@ export class BattleFormat implements FormatData {
 		const id = this.id;
 		this.gen = !id ? Dex.gen : id.startsWith('gen') ? parseInt(id.charAt(3)) || Dex.gen : 6;
 		this.isLetsGo = id.includes('letsgo');
-		this.isNatDex = !!window.BattleTeambuilderTable[window.BattleTeambuilderTable.formats[id] ?? `gen${this.gen}`]?.formats?.[id]?.bonusRules?.includes('NatDex');
+		this.isNatDex = !!window?.BattleTeambuilderTable?.[window?.BattleTeambuilderTable?.formats[id] ?? `gen${this.gen}`]?.formats?.[id]?.bonusRules?.includes('NatDex') ?? false;
 		this.isBDSP = id.includes('bdsp');
-		this.isChampions = !!window.BattleTeambuilderTable[window.BattleTeambuilderTable.formats[id] ?? `gen${this.gen}`]?.formats?.[id]?.bonusRules?.includes('Champions');
+		this.isChampions = !!window?.BattleTeambuilderTable?.[window?.BattleTeambuilderTable?.formats[id] ?? `gen${this.gen}`]?.formats?.[id]?.bonusRules?.includes('Champions') ?? false;
 		this.allowMultipleMegas = id.includes('mega');
-		this.mod = window.BattleTeambuilderTable.formats[id] as ID ?? `gen${this.gen}` as ID;
+		this.mod = window?.BattleTeambuilderTable?.formats[id] as ID ?? `gen${this.gen}` as ID;
 		if (this.gen === 7 && this.isLetsGo) this.mod = 'gen7letsgo' as ID;
 		if (this.gen === 8 && this.isBDSP) this.mod = 'gen8bdsp' as ID;
 		if (this.gen === 9 && this.isChampions) this.mod = 'champions' as ID;

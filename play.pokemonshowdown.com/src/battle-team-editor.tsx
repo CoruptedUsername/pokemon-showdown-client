@@ -2207,7 +2207,7 @@ class TeamEditorForm extends preact.Component<{
 			'item': TL`Search items`,
 			'move': TL`Search moves or filter by type or category`,
 		};
-		return <div class="team-focus-editor" onKeyDown={editor.handleParentKeyDown}>
+		const returnValue = <div class="team-focus-editor" onKeyDown={editor.handleParentKeyDown}>
 			<div class={isSearchMode && (set?.moves.length || 0) > 5 ? 'team-focus-top' : ''}>
 				<ul class="tabbar">
 					<li class="home-li"><button class="button" onClick={this.closeInnerFocus}>
@@ -2260,6 +2260,7 @@ class TeamEditorForm extends preact.Component<{
 				</PSSearchResults>
 			)}
 		</div>;
+		return returnValue;
 	}
 	override render() {
 		const { editor } = this.props;
@@ -2426,7 +2427,6 @@ class TeamEditorForm extends preact.Component<{
 		this.restorePendingSetScroll();
 	}
 	commitField(target: HTMLInputElement, selectNext?: boolean, reverse?: boolean) {
-		// console.trace("Committing Field");
 		const { editor } = this.props;
 		const focus = editor.parseFocus(target.getAttribute('data-focus')!);
 		if (!focus) return true;
@@ -2718,7 +2718,6 @@ class TeamEditorForm extends preact.Component<{
 			}
 			this.restoreOuterSetScroll(setButton || target || null, expectedTop);
 		});
-		console.log("After Update");
 		this.props.onUpdate();
 		ev?.stopImmediatePropagation();
 		ev?.preventDefault();
@@ -2953,7 +2952,7 @@ class TeamEditorForm extends preact.Component<{
 		const tintClass = ` tint-${species.types[0]}`;
 		const isCur = TeamEditorState.clipboard?.teams?.[editor.team.key]?.sets[i] ? ' cur' : '';
 		const overfull = set.moves.length > 5 ? ' overfull' : set.moves.length > 4 ? ' overfull overfull5' : '';
-		return <div class={`set-form${isCur}`} data-set-index={i}>
+		const returnValue = <div class={`set-form${isCur}`} data-set-index={i}>
 			<div style="text-align:right">
 				<button class="option" onClick={this.copySet} value={i}>
 					<i class="fa fa-copy" aria-hidden></i> {
@@ -3072,6 +3071,7 @@ class TeamEditorForm extends preact.Component<{
 				</label>
 			</div>
 		</div>;
+		return returnValue;
 	}
 }
 
@@ -3265,7 +3265,7 @@ class StatForm extends preact.Component<{
 	static renderStatGraph(set: Dex.PokemonSet, editor: TeamEditorState, evs?: boolean) {
 		const defaultEV = (editor.gen > 2 ? 0 : 252);
 		const ivs = editor.getIVs(set);
-		return Dex.statNames.map(statID => {
+		const returnValue = Dex.statNames.map(statID => {
 			if (statID === 'spd' && editor.gen === 1) return null;
 
 			const stat = editor.getStat(statID, set, ivs[statID]);
@@ -3291,6 +3291,7 @@ class StatForm extends preact.Component<{
 				) : null)}
 			</span>;
 		});
+		return returnValue;
 	}
 	renderIVMenu() {
 		const { editor, set } = this.props;
