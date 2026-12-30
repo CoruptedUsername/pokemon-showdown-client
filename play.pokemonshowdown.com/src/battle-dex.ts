@@ -281,8 +281,13 @@ type OtherNameTable =
 	'StatNames' | 'StatMediumNames' | 'StatShortNames';
 
 function getOtherName(table: OtherNameTable, name: string, lang: string, modid: string): string {
-	return BattleText[lang]?.[table]?.[modid]?.[name] || BattleText.en?.[table]?.[modid]?.[name] ||
-		BattleText[lang]?.[table]?.[name] || BattleText.en?.[table]?.[name] || name;
+	type NameEntry = { name?: string, [key: string]: string | { name?: string } | undefined };
+	const localized = BattleText[lang]?.[table]?.[name] as unknown as NameEntry | undefined;
+	const english = BattleText.en?.[table]?.[name] as unknown as NameEntry | undefined;
+	const localizedMod = localized?.[modid];
+	const englishMod = english?.[modid];
+	return (typeof localizedMod === 'object' && localizedMod.name) ||
+		(typeof englishMod === 'object' && englishMod.name) || localized?.name || english?.name || name;
 }
 
 /**
