@@ -852,6 +852,7 @@ export const Dex = new class implements ModdedDex {
 		}
 		let customOptions = [true, true, true, 9];
 		let spriteOverride = false;
+		let normalModSprite = false;
 		if (options.mod && window.BattleTeambuilderTable.sprites?.[options.mod]) {
 			if (window.BattleTeambuilderTable.sprites?.[options.mod].monSprites?.[toID(pokemon)]) {
 				if (window.BattleTeambuilderTable.sprites?.[options.mod]?.monSprites?.[toID(pokemon)].spriteType === "copy") {
@@ -874,6 +875,7 @@ export const Dex = new class implements ModdedDex {
 					];
 				}
 			} else {
+				normalModSprite = true;
 				customOptions = [
 					window.BattleTeambuilderTable.sprites[options.mod].monSpriteSettings.backDistinction,
 					window.BattleTeambuilderTable.sprites[options.mod].monSpriteSettings.shinyDistinction,
@@ -924,7 +926,7 @@ export const Dex = new class implements ModdedDex {
 		let graphicsGen = mechanicsGen;
 		if (Dex.prefs('nopastgens') && !copySprite) graphicsGen = 6;
 		if (Dex.prefs('bwgfx') && graphicsGen >= 6 && !copySprite) graphicsGen = 5;
-		if (spriteOverride || copySprite) { graphicsGen = customOptions[3]; console.log("Overwriting to " + graphicsGen); }
+		if (spriteOverride || copySprite || normalModSprite) { graphicsGen = customOptions[3]; console.log("Overwriting to " + graphicsGen); }
 		spriteData.gen = Math.max(graphicsGen, Math.min(species.gen, 5));
 		const baseDir = ['', 'gen1', 'gen2', 'gen3', 'gen4', 'gen5', '', '', '', ''][spriteData.gen];
 		console.log(spriteData.gen);
