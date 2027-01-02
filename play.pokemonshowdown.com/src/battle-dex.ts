@@ -850,7 +850,7 @@ export const Dex = new class implements ModdedDex {
 			}
 			pokemon = pokemon.getSpeciesForme() + (isGigantamax ? '-Gmax' : '');
 		}
-		let customOptions = [true, true, true];
+		let customOptions = [true, true, true, 9];
 		let spriteOverride = false;
 		if (options.mod && window.BattleTeambuilderTable.sprites?.[options.mod]) {
 			if (window.BattleTeambuilderTable.sprites?.[options.mod].monSprites?.[toID(pokemon)]) {
@@ -861,21 +861,24 @@ export const Dex = new class implements ModdedDex {
 					customOptions = [
 						window.BattleTeambuilderTable.sprites[options.mod].monSprites[toID(pokemon)].backDistinction,
 						window.BattleTeambuilderTable.sprites[options.mod].monSprites[toID(pokemon)].shinyDistinction,
-						window.BattleTeambuilderTable.sprites[options.mod].monSprites[toID(pokemon)].femaleDistinction
+						window.BattleTeambuilderTable.sprites[options.mod].monSprites[toID(pokemon)].femaleDistinction,
+						window.BattleTeambuilderTable.sprites[options.mod].monSpriteSettings.defaultSpritesGen
 					];
 				} else {
 					spriteOverride = true;
 					customOptions = [
 						window.BattleTeambuilderTable.sprites[options.mod].monSprites[toID(pokemon)].backDistinction,
 						window.BattleTeambuilderTable.sprites[options.mod].monSprites[toID(pokemon)].shinyDistinction,
-						window.BattleTeambuilderTable.sprites[options.mod].monSprites[toID(pokemon)].femaleDistinction
+						window.BattleTeambuilderTable.sprites[options.mod].monSprites[toID(pokemon)].femaleDistinction,
+						window.BattleTeambuilderTable.sprites[options.mod].monSpriteSettings.defaultSpritesGen
 					];
 				}
 			} else {
 				customOptions = [
 					window.BattleTeambuilderTable.sprites[options.mod].monSpriteSettings.backDistinction,
 					window.BattleTeambuilderTable.sprites[options.mod].monSpriteSettings.shinyDistinction,
-					window.BattleTeambuilderTable.sprites[options.mod].monSpriteSettings.femaleDistinction
+					window.BattleTeambuilderTable.sprites[options.mod].monSpriteSettings.femaleDistinction,
+					window.BattleTeambuilderTable.sprites[options.mod].monSpriteSettings.defaultSpritesGen
 				];
 			}
 		}
@@ -921,6 +924,7 @@ export const Dex = new class implements ModdedDex {
 		let graphicsGen = mechanicsGen;
 		if (Dex.prefs('nopastgens') && !copySprite) graphicsGen = 6;
 		if (Dex.prefs('bwgfx') && graphicsGen >= 6 && !copySprite) graphicsGen = 5;
+		if (spriteOverride || copySprite) graphicsGen = customOptions[3];
 		spriteData.gen = Math.max(graphicsGen, Math.min(species.gen, 5));
 		const baseDir = ['', 'gen1', 'gen2', 'gen3', 'gen4', 'gen5', '', '', '', ''][spriteData.gen];
 
