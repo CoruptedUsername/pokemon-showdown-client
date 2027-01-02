@@ -924,7 +924,7 @@ export const Dex = new class implements ModdedDex {
 		let graphicsGen = mechanicsGen;
 		if (Dex.prefs('nopastgens') && !copySprite) graphicsGen = 6;
 		if (Dex.prefs('bwgfx') && graphicsGen >= 6 && !copySprite) graphicsGen = 5;
-		if (spriteOverride || copySprite) graphicsGen = customOptions[3];
+		if (spriteOverride || copySprite) { graphicsGen = customOptions[3]; console.log("Overwriting to " + graphicsGen); }
 		spriteData.gen = Math.max(graphicsGen, Math.min(species.gen, 5));
 		const baseDir = ['', 'gen1', 'gen2', 'gen3', 'gen4', 'gen5', '', '', '', ''][spriteData.gen];
 
