@@ -1455,12 +1455,14 @@ export class ModdedDex {
 				const table = window.BattleTeambuilderTable[`gen${i}`];
 				if (id in table.overrideMoveData) {
 					Object.assign(data, table.overrideMoveData[id]);
+					data.exists = true;
 				}
 			}
 			if (this.modid !== `gen${this.gen}`) {
 				const table = window.BattleTeambuilderTable[this.modid];
 				if (table && id in table.overrideMoveData) {
 					Object.assign(data, table.overrideMoveData[id]);
+					data.exists = true;
 				}
 			}
 			if (this.gen <= 3 && data.category !== 'Status') {
@@ -1490,12 +1492,14 @@ export class ModdedDex {
 				const table = window.BattleTeambuilderTable[`gen${i}`];
 				if (id in table.overrideItemData) {
 					Object.assign(data, table.overrideItemData[id]);
+					data.exists = true;
 				}
 			}
 			if (this.modid !== `gen${this.gen}`) {
 				let table = window.BattleTeambuilderTable[this.modid] ?? window.BattleTeambuilderTable[`gen${this.gen}`];
 				if (id in table.overrideItemData) {
 					Object.assign(data, table.overrideItemData[id]);
+					data.exists = true;
 				}
 			}
 
@@ -1520,12 +1524,14 @@ export class ModdedDex {
 				const table = window.BattleTeambuilderTable[`gen${i}`];
 				if (id in table.overrideAbilityData) {
 					Object.assign(data, table.overrideAbilityData[id]);
+					data.exists = true;
 				}
 			}
 			if (this.modid !== `gen${this.gen}`) {
 				let table = window.BattleTeambuilderTable[this.modid] ?? window.BattleTeambuilderTable[`gen${this.gen}`];
 				if (id in table.overrideAbilityData) {
 					Object.assign(data, table.overrideAbilityData[id]);
+					data.exists = true;
 				}
 			}
 
@@ -1553,12 +1559,14 @@ export class ModdedDex {
 				const table = window.BattleTeambuilderTable[`gen${i}`];
 				if (id in table.overrideSpeciesData) {
 					Object.assign(data, table.overrideSpeciesData[id]);
+					data.exists = true;
 				}
 			}
 			if (this.modid !== `gen${this.gen}` || format) {
 				let table = window.BattleTeambuilderTable[this.modid] ?? window.BattleTeambuilderTable[`gen${this.gen}`];
 				if (id in table.overrideSpeciesData) {
 					Object.assign(data, table.overrideSpeciesData[id]);
+					data.exists = true;
 				}
 			}
 			if (this.gen < 3 || this.modid === 'gen7letsgo') {
@@ -1627,6 +1635,7 @@ export class ModdedDex {
 				}
 				if (id in (table.overrideTypeChart ?? {})) {
 					data = { ...data, ...table.overrideTypeChart[id] };
+					data.exists = true;
 				}
 			}
 

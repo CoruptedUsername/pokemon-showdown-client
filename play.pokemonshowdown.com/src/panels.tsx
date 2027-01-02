@@ -1052,8 +1052,6 @@ export class PSView extends preact.Component {
 				if (!tooltipWrapper?.contains(elem)) BattleTooltips.hideTooltip();
 			}
 			const clickedRoom = PS.getRoom(elem);
-			console.log(elem);
-			console.log(clickedRoom);
 			while (elem) {
 				if (elem.className === 'spoiler') {
 					elem.className = 'spoiler-shown';
@@ -1148,8 +1146,6 @@ export class PSView extends preact.Component {
 				}
 				elem = elem.parentElement;
 			}
-			console.log(elem);
-			console.log(clickedRoom);
 			if (PS.room !== clickedRoom) {
 				if (clickedRoom) {
 					PS.room = clickedRoom;
@@ -1162,7 +1158,6 @@ export class PSView extends preact.Component {
 			if (clickedRoom && !PS.isPopup(clickedRoom)) {
 				PSView.scrollToRoom();
 			}
-			console.trace("hi");
 		});
 
 		window.addEventListener('keydown', ev => {

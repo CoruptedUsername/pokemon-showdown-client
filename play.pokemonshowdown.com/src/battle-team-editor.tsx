@@ -89,7 +89,7 @@ export class TeamEditorState extends PSModel {
 		const formatid = toID(format);
 		this.format = Dex.formats.get(format);
 		team.format = this.format.id;
-		this.dex = Dex.mod(this.format.mod);
+		this.dex = Dex.mod(window.BattleTeambuilderTable.formats[formatid] ?? this.format.mod);
 		this.gen = this.dex.gen;
 		Dex.loadTextData(Dex.text.getLanguage(), this.format.mod).then(() => PS.updateTranslatedText());
 
@@ -3055,7 +3055,7 @@ class TeamEditorForm extends preact.Component<{
 					</div></td>
 					<td class="set-item"><div class="border-collapse">
 						{editor.showItem(set) && <>
-							{set.item && <PSIcon item={set.item} />}
+							{set.item && <PSIcon item={set.item} mod={editor.dex.modid} />}
 							<label class="label">
 								{TL`Item`} {}
 								{this.renderInput(i, 'item', set.item, -1, TL`(no item)`)}

@@ -813,10 +813,17 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		if (tableKey === "formats" || tableKey === "sprites") {
 			continue;
 		}
-		const gen = BattleTeambuilderTable[tableKey]["mod"];
+		const gen = tableKey;
 		const ModLearnsets = Dex.mod(gen).data.Learnsets;
 		for (const id in ModLearnsets) {
-			if (BattleTeambuilderTable[tableKey].overrideTier[id] === "Illegal") {
+			let shouldSkip = true;
+			for (const format in BattleTeambuilderTable[tableKey].tiers) {
+				if(BattleTeambuilderTable[tableKey].tiers[format].includes(id)) {
+					shouldSkip = false;
+					break;
+				}
+			}
+			if (shouldSkip) {
 				continue;
 			}
 			const learnset = ModLearnsets[id].learnset;
@@ -867,17 +874,6 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		}
 	}
 
-	// Client relevant data that should be overriden by past gens and mods
-	const overrideSpeciesKeys = [
-		'abilities', 'baseStats', 'cosmeticFormes', 'isNonstandard', 'requiredItems', 'types', 'unreleasedHidden',
-	];
-	// Descs omitted (they're all compiled into data/text/*)
-	const overrideMoveKeys = [
-		'accuracy', 'basePower', 'category', 'flags', 'isNonstandard', 'pp', 'priority', 'target', 'type',
-	];
-	const overrideAbilityKeys = ['flags', 'isNonstandard', 'rating'];
-	const overrideItemKeys = ['fling', 'isNonstandard', 'naturalGift', 'relevantTiers'];
-
 	//
 	// Mods
 	//
@@ -896,7 +892,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		for (const id in modData.Pokedex) {
 			const modEntry = modDex.species.get(id);
 			const parentEntry = parentDex.species.get(id);
-			for (const key of overrideSpeciesKeys) {
+			for (const key in modEntry) {
 				if (JSON.stringify(modEntry[key]) !== JSON.stringify(parentEntry[key])) {
 					if (!overrideSpeciesData[id]) overrideSpeciesData[id] = {};
 					overrideSpeciesData[id][key] = modEntry[key];
@@ -909,7 +905,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		for (const id in modData.Moves) {
 			const modEntry = modDex.moves.get(id);
 			const parentEntry = parentDex.moves.get(id);
-			for (const key of overrideMoveKeys) {
+			for (const key in modEntry) {
 				if (key === 'category' && modDex.gen <= 3) continue;
 				if (JSON.stringify(modEntry[key]) !== JSON.stringify(parentEntry[key])) {
 					if (!overrideMoveData[id]) overrideMoveData[id] = {};
@@ -923,7 +919,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		for (const id in modData.Abilities) {
 			const modEntry = modDex.abilities.get(id);
 			const parentEntry = parentDex.abilities.get(id);
-			for (const key of overrideAbilityKeys) {
+			for (const key in modEntry) {
 				if (JSON.stringify(modEntry[key]) !== JSON.stringify(parentEntry[key])) {
 					if (!overrideAbilityData[id]) overrideAbilityData[id] = {};
 					overrideAbilityData[id][key] = modEntry[key];
@@ -936,7 +932,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		for (const id in modData.Items) {
 			const modEntry = modDex.items.get(id);
 			const parentEntry = parentDex.items.get(id);
-			for (const key of overrideItemKeys) {
+			for (const key in modEntry) {
 				if (JSON.stringify(modEntry[key]) !== JSON.stringify(parentEntry[key])) {
 					if (!overrideItemData[id]) overrideItemData[id] = {};
 					overrideItemData[id][key] = modEntry[key];
