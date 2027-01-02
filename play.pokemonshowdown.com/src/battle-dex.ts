@@ -927,6 +927,7 @@ export const Dex = new class implements ModdedDex {
 		if (spriteOverride || copySprite) { graphicsGen = customOptions[3]; console.log("Overwriting to " + graphicsGen); }
 		spriteData.gen = Math.max(graphicsGen, Math.min(species.gen, 5));
 		const baseDir = ['', 'gen1', 'gen2', 'gen3', 'gen4', 'gen5', '', '', '', ''][spriteData.gen];
+		console.log(spriteData.gen);
 
 		let miscData = null;
 		let speciesid = species.id;
@@ -1046,6 +1047,7 @@ export const Dex = new class implements ModdedDex {
 			spriteData.h *= 1.5;
 			spriteData.y += -11;
 		}
+		console.log(spriteData);
 		return spriteData;
 	}
 
