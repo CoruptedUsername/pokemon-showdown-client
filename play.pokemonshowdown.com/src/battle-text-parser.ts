@@ -8,7 +8,7 @@
  * @license MIT
  */
 
-import { Dex, toID, type ID } from "./battle-dex";
+import { Dex, toID, type ID } from "./battle-dex.ts";
 
 export type Args = [string, ...string[]];
 export type KWArgs = { [kw: string]: string };
@@ -198,6 +198,7 @@ export class BattleTextParser {
 
 		case 'move': {
 			if (kwArgs.from === 'Magic Bounce') kwArgs.from = 'ability:Magic Bounce';
+			if (kwArgs.from === 'move: Pursuit') kwArgs.from = 'Pursuit';
 			break;
 		}
 

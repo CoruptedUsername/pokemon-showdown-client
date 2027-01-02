@@ -7,12 +7,12 @@
  * @license MIT
  */
 
-import { Config, PS, PSRoom } from "./client-main";
-import { Net } from "./client-connection";
-import { PSPanelWrapper, PSRoomPanel } from "./panels";
-import { BattleLog } from "./battle-log";
-import { TL, toID, type ID } from "./battle-dex";
-import { SanitizedHTML } from "./panel-page";
+import { Config, PS, PSRoom } from "./client-main.ts";
+import { Net } from "./client-connection.ts";
+import { PSPanelWrapper, PSRoomPanel } from "./panels.tsx";
+import { BattleLog } from "./battle-log.ts";
+import { TL, toID, type ID } from "./battle-dex.ts";
+import { SanitizedHTML } from "./panel-page.tsx";
 
 type LadderData = {
 	formatid: ID,
@@ -42,7 +42,7 @@ export class LadderFormatRoom extends PSRoom {
 	override readonly classType: string = 'ladder';
 	readonly format?: string = this.id.split('-')[1];
 	notice?: string;
-	searchValue = '';
+	usernamePrefix = '';
 	loading = false;
 	error?: string;
 	ladderData?: LadderData;
@@ -57,8 +57,8 @@ export class LadderFormatRoom extends PSRoom {
 		this.notice = notice;
 		this.update(null);
 	};
-	setSearchValue = (searchValue: string) => {
-		this.searchValue = searchValue;
+	setUsernamePrefix = (usernamePrefix: string) => {
+		this.usernamePrefix = usernamePrefix;
 		this.update(null);
 	};
 	setError = (error: Error) => {
@@ -86,21 +86,21 @@ export class LadderFormatRoom extends PSRoom {
 		this.ladderHTML = ladderHTML;
 		this.update(null);
 	};
-	requestLadderData = (searchValue: string) => {
+	requestLadderData = (usernamePrefix: string, showBots = false) => {
 		if (!this.format) return;
-		this.searchValue = searchValue;
+		this.usernamePrefix = usernamePrefix;
 		this.loading = true;
 		this.error = undefined;
 		this.ladderData = undefined;
 		this.ladderHTML = undefined;
 		if (PS.teams.usesLocalLadder) {
-			const prefix = toID(this.searchValue);
+			const prefix = toID(this.usernamePrefix);
 			PS.send(`/cmd laddertop ${this.format}${prefix ? ` ,${prefix}` : ''}`);
 		} else if (this.format !== undefined) {
-			Net(`//pokemonshowdown.com/ladder/${this.format}.json`)
+			Net(`//pokemonshowdown.com/ladder/${this.format}.json${showBots ? `?includebots` : ``}`)
 				.get({
 					query: {
-						prefix: toID(searchValue),
+						prefix: toID(usernamePrefix),
 					},
 				})
 				.then(this.setLadderData)
@@ -115,10 +115,8 @@ class LadderFormatPanel extends PSRoomPanel<LadderFormatRoom> {
 	static readonly routes = ['ladder-*'];
 	static readonly Model = LadderFormatRoom;
 	static readonly icon = <i class="fa fa-list-ol" aria-hidden></i>;
-
 	override componentDidMount() {
 		const { room } = this.props;
-		room.requestLadderData('');
 		this.subscriptions.push(
 			room.subscribe((response: any) => {
 				if (response) {
@@ -139,10 +137,24 @@ class LadderFormatPanel extends PSRoomPanel<LadderFormatRoom> {
 				this.forceUpdate();
 			})
 		);
+		room.requestLadderData('');
 	}
+	showBots = false;
 	changeSearch = (e: Event) => {
 		e.preventDefault();
-		this.props.room.requestLadderData(this.base!.querySelector<HTMLInputElement>('input[name=searchValue]')!.value);
+		this.props.room.requestLadderData(
+			this.base!.querySelector<HTMLInputElement>('input[name=usernamePrefix]')!.value,
+			this.showBots
+		);
+	};
+	toggleBots = (e: Event) => {
+		this.showBots = !this.showBots;
+		this.forceUpdate();
+		this.changeSearch(e);
+	};
+	refresh = () => {
+		const { room } = this.props;
+		room.requestLadderData(room.usernamePrefix, this.showBots);
 	};
 	renderHeader() {
 		if (PS.teams.usesLocalLadder) return null;
@@ -150,7 +162,7 @@ class LadderFormatPanel extends PSRoomPanel<LadderFormatRoom> {
 		const room = this.props.room;
 		return <h3>
 			{BattleLog.formatName(room.format)} Top
-			{room.searchValue ? ` - '${room.searchValue}'` : " 500"}
+			{room.usernamePrefix ? ` - '${room.usernamePrefix}'` : " 500"}
 		</h3>;
 	}
 	renderSearch() {
@@ -160,14 +172,26 @@ class LadderFormatPanel extends PSRoomPanel<LadderFormatRoom> {
 		return <form class="search" onSubmit={this.changeSearch}><p>
 			<input
 				type="text"
-				name="searchValue"
+				name="usernamePrefix"
 				class="textbox searchinput"
-				value={BattleLog.escapeHTML(room.searchValue)}
+				value={BattleLog.escapeHTML(room.usernamePrefix)}
 				placeholder="username prefix"
 				onChange={this.changeSearch}
 			/> {}
 			<button type="submit" class="button">{TL`[Search]`}</button>
 		</p></form>;
+	}
+	renderBotToggle() {
+		return <p>
+			<label>
+				<input
+					type="checkbox"
+					name="bot-toggle"
+					checked={this.showBots}
+					onChange={e => this.toggleBots(e)}
+				/> {TL`Show bots`}
+			</label>
+		</p>;
 	}
 	renderLocalLadder() {
 		const room = this.props.room;
@@ -249,12 +273,13 @@ class LadderFormatPanel extends PSRoomPanel<LadderFormatRoom> {
 					</button>
 				</p>
 				<p>
-					<button class="button" data-href="ladder" data-target="replace">
+					<button class="button" onClick={this.refresh} disabled={room.loading}>
 						<i class="fa fa-refresh" aria-hidden></i> {TL`[Refresh]`}
 					</button> <a class="button" href="/view-seasonladder-gen9randombattle">
 						<i class="fa fa-trophy" aria-hidden></i> {TL`[Seasonal rankings]`}
 					</a>
 					{this.renderSearch()}
+					{this.renderBotToggle()}
 				</p>
 				{this.renderHeader()}
 				{this.renderTable()}

@@ -45,12 +45,14 @@ New client
 Development is proceeding on the client rewrite! The live version is
 available at https://play.pokemonshowdown.com/beta
 
-Client testing requires a build step! Install the latest Node.js (we
-require v22 or later) and Git, and run `node build` (on Windows) or `./build`
-(on other OSes) to build after each change.
+Client testing requires a build step! Install Node.js (24.12 or later) and Git,
+and run `node build` (on Windows) or `./build` (on other OSes) to build after
+each change.
 
 (This will do a fast build with no checks. For tests, linting, and
-typechecking, you'll want to do `npm test` separately.)
+typechecking, you'll want to do `npm test` separately. For typechecking
+alone, run `npm run typecheck`. It uses `tsc -b` to check browser scripts
+and server code separately.)
 
 You can make and test client changes simply by building after each change,
 and opening `play.pokemonshowdown.com/testclient-new.html`. This will allow you
@@ -93,10 +95,18 @@ directory this README is in, then navigate in your browser to
 Even with a test key, the following things will fail in `testclient`:
 
 + Registering
-+ Logging into other accounts (you can still switch to other unregistered
-  accounts and back, though)
++ Logging into other accounts
 
 Everything else can be tested.
+
+Building static pages
+------------------------------------------------------------------------
+
+```sh
+npx astralhp build
+```
+
+We're trying to migrate from PHP to [AstralHP](https://github.com/Zarel/astralhp) (Node). Maybe I'll add more documentation about it later but for now I guess just read the AstralHP docs.
 
 Warning
 ------------------------------------------------------------------------

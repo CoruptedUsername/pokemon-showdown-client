@@ -84,7 +84,8 @@
 			'click .datasearch': 'clickDatasearchResults',
 			'click button.formatselect': 'selectFormat',
 			'click button.teamselect': 'selectTeam',
-			'click button[name=partnersubmit]': 'selectTeammate'
+			'click button[name=partnersubmit]': 'selectTeammate',
+			'click input[name=allowbots]': 'toggleBots'
 		},
 		initialize: function () {
 			this.$el.addClass('scrollable');
@@ -110,8 +111,10 @@
 				buf += '<p><label class="label">Team:</label>' + this.renderTeams() + '</p>';
 				buf += '<p><label class="label" name="partner" style="display:none">';
 				buf += 'Partner:<br />';
+				var settings = Storage.prefs('serversettings') || {};
 				buf += '<input class="partnerselect" /><button name="partnersubmit">Invite</button></label></p>';
 				buf += '<p><label class="checkbox"><input type="checkbox" name="private" ' + (Storage.prefs('disallowspectators') ? 'checked' : '') + ' /> <abbr title="You can still invite spectators by giving them the URL or using the /invite command">Don\'t allow spectators</abbr></label></p>';
+				buf += '<p><label class="checkbox"><input type="checkbox" name="allowbots" ' + (settings.allowLadderBots ? 'checked' : '') + ' /> <abbr>Allow matching into bots on the ladder</abbr></label></p>';
 				buf += '<p><button class="button mainmenu1 big" name="search"><strong>Battle!</strong><br /><small>Find a random opponent</small></button></p></form></div>';
 			}
 
@@ -367,6 +370,15 @@
 			if (!partner.length) return;
 			app.send('/requestpartner ' + partner + ',' + this.curFormat);
 			input.value = "";
+		},
+
+		toggleBots: function (e) {
+			var settings = Storage.prefs('serversettings');
+			var value = !settings.allowLadderBots;
+			settings.allowLadderBots = value;
+			Storage.prefs('serversettings', settings);
+			app.send(value ? '/noreply /allowbots' : '/noreply /blockbots');
+			$('[name=allowbots]').prop('checked', value).trigger('change');
 		},
 
 		openPM: function (name, dontFocus) {
@@ -1355,8 +1367,8 @@
 				// avoiding that decision for now because it requires either an ugly hack
 				// or an overhaul of BattleFormats.
 				this.open = Storage.prefs('openformats') || {
-					"S/V Singles": true, "S/V Doubles": true, "Unofficial Metagames": true, "National Dex": true, "Ladder Spotlight": true,
-					"Other Metagames": true,
+					"Featured Tiers": true, "S/V Singles": true, "S/V Doubles": true, "Unofficial Metagames": true, "National Dex": true,
+					"Ladder Spotlight": true, "Other Metagames": true,
 					// For AFD
 					"Random Meta of the Decade": true
 				};
@@ -1421,7 +1433,7 @@
 					if (!bufs[curBuf]) {
 						bufs[curBuf] = '';
 					}
-					var open = (this.open[curSection] || toID(this.search)) ? ' open' : '';
+					var open = (curSection === 'Featured Tiers' || this.open[curSection] || toID(this.search)) ? ' open' : '';
 					bufs[curBuf] += '<p><details' + open + ' section="' + curSection + '">';
 					bufs[curBuf] += '<summary><strong style="color: #579">';
 					bufs[curBuf] += BattleLog.escapeHTML(curSection) + '</strong></summary>';
@@ -1541,7 +1553,12 @@
 					label.style.display = BattleFormats[format].partner ? '' : 'none';
 				});
 			}
-			$form.find('button[name=format]').val(format).html(BattleLog.escapeFormat(format) || '(Select a format)');
+			// Look up the form's format button since it could have been re-rendered (use sourceEl as fallback)
+			var $formatButton = $form.find('button[name=format]');
+			if (!$formatButton.length) {
+				$formatButton = this.sourceEl;
+			}
+			$formatButton.val(format).html(BattleLog.escapeFormat(format) || '(Select a format)');
 
 			this.close();
 		}

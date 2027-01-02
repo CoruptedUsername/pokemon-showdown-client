@@ -296,6 +296,10 @@
 			if (!app.dragging || typeof app.dragging !== 'string') return;
 			var roomid = $(e.currentTarget).attr('href').slice(1);
 			if (app.dragging.slice(1) === roomid) return;
+			// rooms can be added or removed during a drag
+			app.draggingRoomList = app.roomList.map(this.roomidOf).concat('|').concat(app.sideRoomList.map(this.roomidOf));
+			app.draggingLoc = app.draggingRoomList.indexOf(app.dragging.slice(1));
+			if (app.draggingLoc < 0) return;
 			var i = app.draggingRoomList.indexOf(roomid);
 			var iPipe = app.draggingRoomList.indexOf('|');
 			if (iPipe < 0) return; // bug?
@@ -362,15 +366,15 @@
 			var room = app.rooms[app.dragging.slice(1)];
 			var iPipe = app.draggingRoomList.indexOf('|');
 
-			if (app.draggingLoc < iPipe && app.draggingSideRoom) {
+			if (room && app.draggingLoc < iPipe && app.draggingSideRoom) {
 				app.focusRoomLeft(room.id);
-			} else if (app.draggingLoc > iPipe && !app.draggingSideRoom) {
+			} else if (room && app.draggingLoc > iPipe && !app.draggingSideRoom) {
 				app.focusRoomRight(room.id);
 			} else {
 				this.updateTabbar();
 			}
 
-			if (room.type === 'chat') app.updateAutojoin();
+			if (room && room.type === 'chat') app.updateAutojoin();
 
 			app.dragging = null;
 			if (app.$dragging) app.$dragging.remove();
@@ -458,7 +462,6 @@
 		},
 		events: {
 			'change input[name=noanim]': 'setNoanim',
-			'change input[name=nogif]': 'setNogif',
 			'change input[name=bwgfx]': 'setBwgfx',
 			'change input[name=nopastgens]': 'setNopastgens',
 			'change select[name=tournaments]': 'setTournaments',
@@ -532,9 +535,6 @@
 			}
 			buf += '<p><label class="optlabel">Background: <button class="button" name="background">Change background</button></label></p>';
 			buf += '<p><label class="checkbox"><input type="checkbox" name="noanim"' + (Dex.prefs('noanim') ? ' checked' : '') + ' /> Disable animations</label></p>';
-			if (navigator.userAgent.includes(' Chrome/64.')) {
-				buf += '<p><label class="checkbox"><input type="checkbox" name="nogif"' + (Dex.prefs('nogif') ? ' checked' : '') + ' /> Disable GIFs for Chrome 64 bug</label></p>';
-			}
 			buf += '<p><label class="checkbox"><input type="checkbox" name="bwgfx"' + (Dex.prefs('bwgfx') ? ' checked' : '') + ' /> Use 2D sprites instead of 3D models</label></p>';
 			buf += '<p><label class="checkbox"><input type="checkbox" name="nopastgens"' + (Dex.prefs('nopastgens') ? ' checked' : '') + ' /> Use modern sprites for past generations</label></p>';
 
@@ -614,11 +614,6 @@
 			var noanim = !!e.currentTarget.checked;
 			Storage.prefs('noanim', noanim);
 			Dex.loadSpriteData(noanim || Dex.prefs('bwgfx') ? 'bw' : 'xy');
-		},
-		setNogif: function (e) {
-			var nogif = !!e.currentTarget.checked;
-			Storage.prefs('nogif', nogif);
-			Dex.loadSpriteData(nogif || Dex.prefs('bwgfx') ? 'bw' : 'xy');
 		},
 		setTheme: function (e) {
 			var theme = e.currentTarget.value;

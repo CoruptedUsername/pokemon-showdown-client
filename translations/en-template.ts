@@ -78,6 +78,7 @@ export const translations: TranslationCatalog = {
 	"Error unknown. Try again later.": null,
 	"Failed to load team: {ERROR}": null,
 	"Error logging in.": null,
+	"Usernames can't contain a comma (,), vertical bar (|), or semicolon (;).": null,
 	"Something is interfering with our connection to the login server. Most likely, your internet provider needs you to re-log-in, or your internet provider is blocking Pokémon Showdown.": null,
 	"Something is interfering with our connection to the login server.": null,
 	"You have been logged out and disconnected.\n\nIf you wanted to change your name while staying connected, use the 'Change Name' button or the '/nick' command.": null,
@@ -149,6 +150,7 @@ export const translations: TranslationCatalog = {
 	"Ignore opponent": null,
 	"Ignore nicknames": null,
 	"All battles": null,
+	"Graphics": null,
 	"Layout": null,
 	"Automatic ({SETTING})": null,
 	"Automatic": null,
@@ -157,6 +159,8 @@ export const translations: TranslationCatalog = {
 	"(MOBILE HORIZONTAL)": null,
 	"You can still invite spectators by giving them the URL or using the /invite command": null,
 	"Invite only (hide from Battles list)": null,
+	"Allow matching into bots": null,
+	"Battles against bots will be unrated.": null,
 	"Ignore Pokémon nicknames": null,
 	"Automatically start timer": null,
 	// TRANSLATORS: this phrasing is because "forfeit" is an English word some people don't know
@@ -178,10 +182,19 @@ export const translations: TranslationCatalog = {
 	"Two panels (if wide enough)": null,
 	"Single panel": null,
 	"Vertical tabs": null,
+	"Vertical tabs, two panels": null,
 	"Background": null,
-	"Disable animations": null,
-	"Use 2D sprites instead of 3D models": null,
-	"Use modern sprites for past generations": null,
+	"Battle graphics": null,
+	// TRANSLATORS: This is for the dropdown to choose what kind of sprite graphics to use
+	"Sprites": null,
+	"Match battle generation": null,
+	"Match generation (pixel art only)": null,
+	"Always 3D models": null,
+	"Always Gen 5 pixel art": null,
+	"Battle animations": null,
+	"Normal": null,
+	"Ultrafast": null,
+	"Disable idle animations": null,
 	"Block DMs": null,
 	"Block challenges": null,
 	"Show DMs in chatrooms": null,
@@ -197,6 +210,7 @@ export const translations: TranslationCatalog = {
 	"Chat preferences": null,
 	"[Change background]": null,
 	"[Text formatting...]": null,
+	"Show formatting in text boxes (Might be buggy on phones)": null,
 	"[Set as background]": null,
 	"[Random]": null,
 	"Volume": null,
@@ -387,6 +401,8 @@ export const translations: TranslationCatalog = {
 	"{PLAYER1} vs. {PLAYER2}": null,
 	"(All formats)": null,
 	"Username prefix": null,
+	"No battles match your filters.": null,
+	"[Clear filters]": null,
 	"No battles are going on": null,
 	"{NUMBER} battle": null,
 	"{NUMBER} battles": null,
@@ -418,6 +434,7 @@ export const translations: TranslationCatalog = {
 	"Unrevealed Illusion user": null,
 	"Not revealed": null,
 	"Battle controls": null,
+	"Include bot battles": null,
 
 	// #endregion Battle
 
@@ -490,7 +507,9 @@ export const translations: TranslationCatalog = {
 	"Scouting is now allowed (Tournament players can watch other tournament battles)": null,
 	"Scouting is now banned (Tournament players can't watch other tournament battles)": null,
 	"Tournament challenges available": null,
-	"Tournament challenge from {PLAYER}": null,
+	"Ready for your next tournament battle?": null,
+	"Tournament battle against {PLAYER}": null,
+	"You can ready up now. Your opponent will be assigned when a match is available.": null,
 	"Tournament battle between {PLAYER1} and {PLAYER2} started.": null,
 	"{PLAYER1} has won the match {SCORE} against {PLAYER2}": null,
 	"{PLAYER1} has lost the match {SCORE} against {PLAYER2}": null,
@@ -519,7 +538,8 @@ export const translations: TranslationCatalog = {
 	"vs. {PLAYER}": null,
 	"Or wait for {PLAYERS} to challenge you.": null,
 	"Waiting for {PLAYERS} to challenge you.": null,
-	"Waiting for {PLAYER}...": null,
+	"Ready! Waiting for your next opponent...": null,
+	"Ready! Waiting for {PLAYER}...": null,
 	"Unavailable": null,
 	"Waiting": null,
 	"Challenging": null,
@@ -568,6 +588,7 @@ export const translations: TranslationCatalog = {
 	"Not in a folder": null,
 	"Teams not in any folders": null,
 	"All teams": null,
+	"{MATCHES} of {TOTAL}": null,
 	"Folders": null,
 
 	// TRANSLATORS: for Clipboard actions
@@ -609,6 +630,8 @@ export const translations: TranslationCatalog = {
 	"Not found": null,
 
 	// TRANSLATORS: for the team editor
+	"Name too long! Limit 220 characters.": null,
+	"You have another team with a similar name: ": null,
 	"[Add Pokémon]": null,
 	"(choose ability)": null,
 	"Details": null,
@@ -675,6 +698,7 @@ export const translations: TranslationCatalog = {
 	"user's percentage chance of winning a random battle (Glicko X-Act Estimate)": null,
 	"Glicko-1 rating system: rating±deviation (provisional if deviation>100)": null,
 	"No one has played any ranked games yet.": null,
+	"Show bots": null,
 
 	// #endregion Ladder
 

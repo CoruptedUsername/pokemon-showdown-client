@@ -1,16 +1,18 @@
 import preact from "../js/lib/preact";
-import { toID, toRoomid, toUserid, Dex, PSUtils } from "./battle-dex";
-import type { ID } from "./battle-dex-data";
-import { BattleLog } from "./battle-log";
-import { PSLoginServer } from "./client-connection";
-import { PSBackground } from "./client-core";
+import { toID, toRoomid, toUserid, Dex, PSUtils, TL } from "./battle-dex.ts";
+import type { ID } from "./battle-dex-data.ts";
+import { BattleLog } from "./battle-log.ts";
+import { PSLoginPopup } from "./login-popup.ts";
+import { PSLoginServer } from "./client-connection.ts";
+import { PSBackground } from "./client-core.ts";
 import {
-	PS, PSRoom, Config, type RoomOptions, type PSLoginState, type RoomID, type TimestampOptions, OfficialAuth
-} from "./client-main";
-import { type BattleRoom } from "./panel-battle";
-import { ChatUserList, type ChatRoom } from "./panel-chat";
-import { PSRoomPanel, PSPanelWrapper, PSView } from "./panels";
-import { PSHeader } from "./panel-topbar";
+	PS, PSRoom, Config, type PSRoomFocusOptions, type RoomOptions, type PSLoginState, type RoomID,
+	type TimestampOptions, type BattleLayoutPreference, VERTICAL_HEADER_WIDTH, OfficialAuth,
+} from "./client-main.ts";
+import { type BattleRoom } from "./panel-battle.tsx";
+import { ChatUserList, PSTextarea, type ChatRoom } from "./panel-chat.tsx";
+import { PSRoomPanel, PSPanelWrapper, PSView } from "./panels.tsx";
+import { PSHeader } from "./panel-topbar.tsx";
 
 const WARNING_SECONDS = 5;
 
@@ -54,7 +56,8 @@ class UserPanel extends PSRoomPanel<UserRoom> {
 			// offline; server doesn't know the actual username
 			user.name = room.name;
 		}
-		const hideInteraction = room.id.startsWith('viewuser-');
+		const fakeZarel = room.args?.fakeZarel || (room.id === 'users' && room.userid === 'zarel');
+		const hideInteraction = fakeZarel || room.id.startsWith('viewuser-');
 
 		const group = PS.server.getGroup(room.name);
 		let groupName: preact.ComponentChild = group.name || null;
@@ -132,7 +135,13 @@ class UserPanel extends PSRoomPanel<UserRoom> {
 		}
 
 		const buttonbar = [];
-		if (!hideInteraction) {
+		if (fakeZarel) {
+			buttonbar.push(<p class="buttonbar">
+				<button class="button" data-href="battle-zarel">{TL`[Challenge]`}</button> {}
+				<button class="button" data-cmd="/chatzarel">{TL`[Chat]`}</button> {}
+				<button class="button" aria-label="More" disabled>{'\u2026'}</button>
+			</p>);
+		} else if (!hideInteraction) {
 			buttonbar.push(isSelf ? (
 				<p class="buttonbar">
 					<button class="button" disabled>Challenge</button> {}
@@ -162,7 +171,8 @@ class UserPanel extends PSRoomPanel<UserRoom> {
 			}
 		}
 
-		const avatar = user.avatar !== '[loading]' ? Dex.resolveAvatar(`${user.avatar || 'unknown'}`) : null;
+		const avatarID = fakeZarel ? 'scientist-gen4dp' : user.avatar;
+		const avatar = avatarID !== '[loading]' ? Dex.resolveAvatar(`${avatarID || 'unknown'}`) : null;
 		return [<div class="userdetails">
 			{avatar && (room.isSelf ? (
 				<img src={avatar} class="trainersprite yours" data-href="avatars" />
@@ -557,15 +567,145 @@ class VolumePanel extends PSRoomPanel {
 	}
 }
 
+class BattleGraphicsOptions extends preact.Component<{ battleRoom?: BattleRoom | null }> {
+	static layoutLabel(layout: BattleLayoutPreference): string {
+		switch (layout) {
+		case 'side-by-side': return TL`Side-by-side, controls below`;
+		case 'side-by-side-overlay': return TL`Side-by-side, overlay controls`;
+		case 'top-and-bottom': return TL`Top-and-bottom, controls below`;
+		case 'top-and-bottom-overlay': return TL`Top-and-bottom, overlay controls`;
+		case 'scrolling': return TL`Scrolling, controls below`;
+		case 'scrolling-overlay': return TL`Scrolling, overlay controls`;
+		}
+	}
+
+	setBattleLayout = (ev: Event) => {
+		const value = (ev.currentTarget as HTMLSelectElement).value as typeof PS.prefs.battlelayout;
+		PS.prefs.set('battlelayout', value || null);
+		PS.update();
+	};
+	setSprites = (ev: Event) => {
+		const value = (ev.currentTarget as HTMLSelectElement).value;
+		PS.prefs.set('bwgfx', value === 'pixel' || value === 'modernpixel');
+		PS.prefs.set('nopastgens', value === 'modern' || value === 'modernpixel');
+		PS.resetBattles();
+	};
+	setBattleSpeed = (ev: Event) => {
+		const value = (ev.currentTarget as HTMLSelectElement).value;
+		PS.prefs.set('battlespeed', (value || null) as typeof PS.prefs.battlespeed);
+	};
+	setIdleAnimations = (ev: Event) => {
+		PS.prefs.set('nogif', (ev.currentTarget as HTMLInputElement).checked);
+		PS.resetBattles();
+	};
+
+	override render() {
+		const { layoutLabel } = BattleGraphicsOptions;
+		const { battleRoom } = this.props;
+		let automaticLayout: BattleLayoutPreference | null = null;
+		if (battleRoom) {
+			const { layout, overlayControls } = PS.chooseBattleLayout(battleRoom.width, battleRoom.height);
+			automaticLayout = `${layout}${overlayControls ? '-overlay' : ''}` as BattleLayoutPreference;
+		}
+		const { bwgfx, nopastgens } = PS.prefs;
+		const graphics = nopastgens ? (bwgfx ? 'modernpixel' : 'modern') : (bwgfx ? 'pixel' : '');
+		return <>
+			<p>
+				<label class="optlabel">{TL.label(TL`Layout`)}<select
+					name="battlelayout" class="select" onChange={this.setBattleLayout}
+					value={PS.prefs.battlelayout || ''}
+				>
+					<option value="">
+						{automaticLayout ? TL`Automatic (${layoutLabel(automaticLayout)})` : TL`Automatic`}
+					</option>
+					<option value="side-by-side">
+						{layoutLabel('side-by-side')} {TL`(DESKTOP)`}
+					</option>
+					<option value="side-by-side-overlay">
+						{layoutLabel('side-by-side-overlay')}
+					</option>
+					<option value="top-and-bottom">
+						{layoutLabel('top-and-bottom')} {TL`(MOBILE VERTICAL)`}
+					</option>
+					<option value="top-and-bottom-overlay">
+						{layoutLabel('top-and-bottom-overlay')}
+					</option>
+					<option value="scrolling">
+						{layoutLabel('scrolling')}
+					</option>
+					<option value="scrolling-overlay">
+						{layoutLabel('scrolling-overlay')} {TL`(MOBILE HORIZONTAL)`}
+					</option>
+				</select></label>
+			</p>
+			<p>
+				<label class="optlabel">{TL.label(TL`Sprites`)}<select
+					name="graphics" class="select" onChange={this.setSprites} value={graphics}
+				>
+					<option value="">{TL`Match battle generation`}</option>
+					<option value="pixel">{TL`Match generation (pixel art only)`}</option>
+					<option value="modern">{TL`Always 3D models`}</option>
+					<option value="modernpixel">{TL`Always Gen 5 pixel art`}</option>
+				</select></label>
+			</p>
+			<p>
+				<label class="optlabel">{TL.label(TL`Battle animations`)}<select
+					name="battlespeed" class="select" onChange={this.setBattleSpeed} value={PS.prefs.getBattleSpeed() || ''}
+				>
+					<option value="">{TL`Normal`}</option>
+					<option value="ultrafast">{TL`Ultrafast`}</option>
+					<option value="off">{TL`Off`}</option>
+				</select></label>
+			</p>
+			<p>
+				<label class="checkbox"><input
+					name="nogif" checked={!!(PS.prefs.noanim || PS.prefs.nogif)}
+					type="checkbox" onChange={this.setIdleAnimations}
+				/> {TL`Disable idle animations`}</label>
+			</p>
+		</>;
+	}
+}
+
 class OptionsPanel extends PSRoomPanel {
 	static readonly id = 'options';
 	static readonly routes = ['options'];
 	static readonly location = 'modal-popup';
 	declare state: { showStatusInput?: boolean, showStatusUpdated?: boolean };
 
+	handleResize = () => this.forceUpdate();
 	override componentDidMount() {
 		super.componentDidMount();
+		window.addEventListener('resize', this.handleResize);
 		this.subscribeTo(PS.user);
+		PS.mainmenu.makeQuery('userdetails', PS.user.userid).then(() => this.forceUpdate());
+		this.loadAltLanguage();
+	}
+	override componentWillUnmount() {
+		window.removeEventListener('resize', this.handleResize);
+		super.componentWillUnmount();
+	}
+	loadedAltLanguage = '';
+	getAltLanguage() {
+		let currentLanguage = Dex.text.getLanguage();
+		if (currentLanguage === 'en-afd') currentLanguage = 'en';
+		const browserLanguage = Dex.text.getBrowserLanguage();
+		if (browserLanguage !== currentLanguage) return browserLanguage;
+		return currentLanguage === 'en' ? '' : 'en';
+	}
+	loadAltLanguage() {
+		const altLanguage = this.getAltLanguage();
+		if (altLanguage === this.loadedAltLanguage) return;
+		this.loadedAltLanguage = altLanguage;
+		if (altLanguage) {
+			void Dex.loadTextData(altLanguage).then(() => {
+				if (this.loadedAltLanguage === altLanguage) this.forceUpdate();
+			});
+		}
+	}
+	override componentDidUpdate() {
+		super.componentDidUpdate();
+		this.loadAltLanguage();
 	}
 	setTheme = (e: Event) => {
 		const theme = (e.currentTarget as HTMLSelectElement).value as 'light' | 'dark' | 'system';
@@ -576,7 +716,8 @@ class OptionsPanel extends PSRoomPanel {
 		const layout = (e.currentTarget as HTMLSelectElement).value;
 		switch (layout) {
 		case '':
-			PS.prefs.set('onepanel', null);
+		case 'vertical-two-panel':
+			PS.prefs.set('onepanel', layout || null);
 			PS.rightPanel ||= PS.rooms['rooms'] || null;
 			break;
 		case 'onepanel':
@@ -618,11 +759,6 @@ class OptionsPanel extends PSRoomPanel {
 			PS.send(value ? '/blockchallenges' : '/unblockchallenges');
 			break;
 		}
-		case 'bwgfx': {
-			PS.prefs.set('bwgfx', value);
-			Dex.loadSpriteData(value || PS.prefs.noanim ? 'bw' : 'xy');
-			break;
-		}
 		case 'language': {
 			PS.prefs.set('serversettings', { ...PS.prefs.serversettings, language: elem.value });
 			PS.send(`/language ${elem.value}`);
@@ -633,11 +769,10 @@ class OptionsPanel extends PSRoomPanel {
 			break;
 		}
 		case 'refreshprompt':
-		case 'noanim':
-		case 'nopastgens':
 		case 'noselfhighlight':
 		case 'leavePopupRoom':
 		case 'inchatpm':
+		case 'formattextboxes':
 			PS.prefs.set(setting, value);
 			break;
 		}
@@ -654,8 +789,19 @@ class OptionsPanel extends PSRoomPanel {
 	override render() {
 		const room = this.props.room;
 		const serverSettings = PS.prefs.serversettings;
-		return <PSPanelWrapper room={room} width={340}><div class="pad">
-			<p>
+		const altLanguage = this.getAltLanguage();
+		const currentLanguageLabel = TL`Language`;
+		const altLanguageLabel = altLanguage ? TL.inLanguage('Language', altLanguage) : '';
+		const languageLabel = altLanguageLabel ? `${currentLanguageLabel} (${altLanguageLabel})` : currentLanguageLabel;
+		const singlePanel = TL`Single panel`;
+		const verticalTabs = TL`Vertical tabs`;
+		const showVerticalTwoPanel = PS.prefs.onepanel === 'vertical-two-panel' || !!PS.calculateLeftPanelWidth(
+			PS.layoutViewportWidth - VERTICAL_HEADER_WIDTH, PS.rightPanel || PS.rooms['rooms']
+		);
+		const automaticLanguage = Dex.text.findLanguage(Dex.text.getBrowserLanguage())?.name;
+		const defaultClient = /(?:^|;\s*)preactalpha=1(?:;|$)/.test(document.cookie) ? 'new' : 'old';
+		return <PSPanelWrapper room={room} width={380}><div class="pad">
+			<p style="padding-left:50px">
 				<img
 					class="trainersprite yours" width="40" height="40" style={{ verticalAlign: 'middle' }}
 					src={Dex.resolveAvatar(`${PS.user.avatar}`)} data-href="avatars"
@@ -698,9 +844,14 @@ class OptionsPanel extends PSRoomPanel {
 					name="layout" class="button" onChange={this.setLayout}
 					value={PS.prefs.onepanel === true ? 'onepanel' : PS.prefs.onepanel || ''}
 				>
-					<option value="">Two panels (if wide enough)</option>
-					<option value="onepanel">Single panel</option>
-					<option value="vertical">Vertical tabs</option>
+					<option value="">
+						{window.innerWidth < 700 || window.innerHeight < 430 ? TL`Automatic (${verticalTabs})` :
+						window.innerWidth < 900 ? TL`Automatic (${singlePanel})` :
+						TL`Two panels (if wide enough)`}
+					</option>
+					<option value="onepanel">{singlePanel}</option>
+					<option value="vertical">{verticalTabs}</option>
+					{showVerticalTwoPanel && <option value="vertical-two-panel">{TL`Vertical tabs, two panels`}</option>}
 				</select></label>
 			</p>
 			<p>
@@ -710,21 +861,9 @@ class OptionsPanel extends PSRoomPanel {
 					</button>
 				</label>
 			</p>
-			<p>
-				<label class="checkbox"> <input
-					name="noanim" checked={PS.prefs.noanim || false} type="checkbox" onChange={this.handleOnChange}
-				/> Disable animations</label>
-			</p>
-			<p>
-				<label class="checkbox"><input
-					name="bwgfx" checked={PS.prefs.bwgfx || false} type="checkbox" onChange={this.handleOnChange}
-				/>  Use 2D sprites instead of 3D models</label>
-			</p>
-			<p>
-				<label class="checkbox"><input
-					name="nopastgens" checked={PS.prefs.nopastgens || false} type="checkbox" onChange={this.handleOnChange}
-				/> Use modern sprites for past generations</label>
-			</p>
+			<hr />
+			<h3>{TL`Battle graphics`}</h3>
+			<BattleGraphicsOptions />
 			<hr />
 			<h3>Chat</h3>
 			<p>
@@ -811,6 +950,11 @@ class OptionsPanel extends PSRoomPanel {
 					<button class="button" data-href="chatformatting">Text formatting...</button>
 				</label>
 			</p>
+			<p>
+				<label class="checkbox"><input
+					name="formattextboxes" checked={PSView.useContentEditable()} type="checkbox" onChange={this.handleOnChange}
+				/> <abbr>{TL`Show formatting in text boxes (Might be buggy on phones)`}</abbr></label>
+			</p>
 			<hr />
 			{PS.user.named ? <p class="buttonbar" style="text-align: right">
 				<button class="button" data-href="login"><i class="fa fa-pencil" aria-hidden></i> Log in</button> {}
@@ -825,7 +969,7 @@ class OptionsPanel extends PSRoomPanel {
 class GooglePasswordBox extends preact.Component<{ name: string }> {
 	override componentDidMount() {
 		window.gapiCallback = (response: any) => {
-			PS.user.changeNameWithPassword(this.props.name, response.credential, { needsGoogle: true });
+			PS.user.login(this.props.name, { idToken: response.credential });
 		};
 
 		PS.user.gapiLoaded = true;
@@ -883,7 +1027,7 @@ class LoginPanel extends PSRoomPanel {
 		ev.preventDefault();
 		const passwordBox = this.base!.querySelector<HTMLInputElement>('input[name=password]');
 		if (passwordBox) {
-			PS.user.changeNameWithPassword(this.getUsername(), passwordBox.value);
+			PS.user.login(this.getUsername(), { password: passwordBox.value });
 		} else {
 			PS.user.changeName(this.getUsername());
 		}
@@ -989,9 +1133,9 @@ class ReplacePlayerPanel extends PSRoomPanel {
 		const room = this.props.room;
 		const battleRoom = room.getParent()?.getParent() as BattleRoom;
 		const newPlayer = this.base?.querySelector<HTMLInputElement>("input[name=newplayer]")?.value;
-		if (!newPlayer?.length) return battleRoom.add("|error|Enter player's name");
-		if (battleRoom.battle.ended) return battleRoom.add("|error|Cannot replace player, battle has already ended.");
-		let playerSlot = battleRoom.battle.p1.id === PS.user.userid ? "p1" : "p2";
+		if (!newPlayer?.length) return battleRoom.errorReply(TL`Enter player's name`);
+		if (battleRoom.battle.ended) return battleRoom.errorReply(TL`Cannot replace player, battle has already ended.`);
+		const playerSlot = battleRoom.battle.mySide.sideid;
 		battleRoom.send('/leavebattle');
 		battleRoom.send(`/addplayer ${newPlayer}, ${playerSlot}`);
 		this.close();
@@ -1375,7 +1519,7 @@ class ChatFormattingPanel extends PSRoomPanel {
 						onChange={this.handleOnChange}
 						type="checkbox"
 						name="greentext"
-						checked={PS.prefs.chatformatting.hidegreentext}
+						checked={!!PS.prefs.chatformatting.hidegreentext}
 					/> Suppress <span class="greentext">&gt;greentext</span>
 				</label>
 			</p>
@@ -1385,7 +1529,7 @@ class ChatFormattingPanel extends PSRoomPanel {
 						onChange={this.handleOnChange}
 						type="checkbox"
 						name="me"
-						checked={PS.prefs.chatformatting.hideme}
+						checked={!!PS.prefs.chatformatting.hideme}
 
 					/> Suppress <code>/me</code> <em>action formatting</em>
 				</label>
@@ -1396,7 +1540,7 @@ class ChatFormattingPanel extends PSRoomPanel {
 						onChange={this.handleOnChange}
 						type="checkbox"
 						name="spoiler"
-						checked={PS.prefs.chatformatting.hidespoiler}
+						checked={!!PS.prefs.chatformatting.hidespoiler}
 					/> Auto-show spoilers: <span class="spoiler">these things</span>
 				</label>
 			</p>
@@ -1406,7 +1550,7 @@ class ChatFormattingPanel extends PSRoomPanel {
 						onChange={this.handleOnChange}
 						type="checkbox"
 						name="links"
-						checked={PS.prefs.chatformatting.hidelinks}
+						checked={!!PS.prefs.chatformatting.hidelinks}
 					/> Make [[clickable links]] unclickable
 				</label>
 			</p>
@@ -1416,7 +1560,7 @@ class ChatFormattingPanel extends PSRoomPanel {
 						onChange={this.handleOnChange}
 						type="checkbox"
 						name="interstice"
-						checked={PS.prefs.chatformatting.hideinterstice}
+						checked={!!PS.prefs.chatformatting.hideinterstice}
 					/> Don't warn for untrusted links
 				</label>
 			</p>
@@ -1455,6 +1599,19 @@ class BattleOptionsPanel extends PSRoomPanel {
 	static readonly location = 'modal-popup';
 	static readonly noURL = true;
 
+	handleForfeit = (ev: MouseEvent) => {
+		const room = this.getBattleRoom();
+		if (!room) return this.close();
+		ev.preventDefault();
+		ev.stopImmediatePropagation();
+		PS.confirm(TL`Forfeiting makes you lose the battle. Are you sure?`, {
+			okButton: TL`[Forfeit]`, parentElem: ev.currentTarget as HTMLElement,
+		}).then(confirmed => {
+			if (!confirmed) return;
+			room.send('/forfeit');
+			this.close();
+		});
+	};
 	handleHardcoreMode = (ev: Event) => {
 		const mode = (ev.currentTarget as HTMLInputElement).checked;
 		const room = this.getBattleRoom();
@@ -1569,11 +1726,19 @@ class BattleOptionsPanel extends PSRoomPanel {
 	override render() {
 		const room = this.props.room;
 		const battleRoom = this.getBattleRoom();
-		const isPlayer = !!battleRoom?.battle.myPokemon;
-		const canOfferTie = battleRoom && ((battleRoom.battle.turn >= 100 && isPlayer) || PS.user.group === '~');
+		const isPlaying = !!battleRoom?.isPlaying();
+		const canOfferTie = battleRoom && ((battleRoom.battle.turn >= 100 && isPlaying) || PS.user.group === '~');
 		return <PSPanelWrapper room={room} width={380}><div class="pad">
 			{battleRoom && <>
-				<p><strong>In this battle</strong></p>
+				<p><strong>{TL`In this battle`}</strong></p>
+				<p class="buttonbar">
+					<button data-cmdpreview="/forfeit" onClick={this.handleForfeit} class="button" disabled={!isPlaying}>
+						{TL`[Forfeit]`}
+					</button> {}
+					<button data-cmd="/closeand /inopener /offertie" class="button" disabled={!canOfferTie}>
+						{TL`[Offer tie]`} {!canOfferTie && TL`(turn 100+)`}
+					</button>
+				</p>
 				<p>
 					<label class="checkbox">
 						<input
@@ -1607,7 +1772,7 @@ class BattleOptionsPanel extends PSRoomPanel {
 					</label>
 				</p>
 			</>}
-			<p><strong>All battles</strong></p>
+			<p><strong>{TL`All battles`}</strong></p>
 			<p>
 				<label class="checkbox">
 					<input
@@ -1664,7 +1829,7 @@ class BattleOptionsPanel extends PSRoomPanel {
 					/> Start at turn 0 when spectating battles
 				</label>
 			</p>
-			{!PS.prefs.onepanel && document.body.offsetWidth >= 800 && <p>
+			{(!PS.prefs.onepanel || PS.prefs.onepanel === 'vertical-two-panel') && window.innerWidth >= 800 && <p>
 				<label class="checkbox">
 					<input
 						name="rightpanel" checked={PS.prefs.rightpanelbattles || false}
@@ -1672,6 +1837,8 @@ class BattleOptionsPanel extends PSRoomPanel {
 					/> Open new battles in the right-side panel
 				</label>
 			</p>}
+			<p><strong>{TL`Graphics`}</strong></p>
+			<BattleGraphicsOptions battleRoom={battleRoom} />
 			<p class="buttonbar">
 				<button data-cmd="/close" class="button">Done</button> {}
 				{battleRoom && <button data-cmd="/closeand /inopener /offertie" class="button" disabled={!canOfferTie}>
